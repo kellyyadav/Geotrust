@@ -2,65 +2,76 @@
 <title>GeoTrust Navigator</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#1E2A38}
+:root{--bg:#fff;--fg:#1E2A38;--mut:#5F6B7A;--card:#F3F5F8;--bd:#E1E6EC;--ok:#1D9E75;--warn:#EF9F27;--bad:#E24B4A;--blue:#2563EB}
+@media(prefers-color-scheme:dark){:root{--bg:#161B22;--fg:#E6EDF3;--mut:#9AA7B5;--card:#21262D;--bd:#30363D}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}}
+*{box-sizing:border-box}html,body{height:100%;margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--fg)}
 #map{position:absolute;inset:0}
-#panel{position:absolute;z-index:1000;top:12px;left:12px;width:340px;max-height:calc(100% - 24px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px}
-h1{font-size:18px;margin:0}.sub{color:#5F6B7A;font-size:12px;margin-bottom:10px}
-.row{display:flex;gap:6px;margin-bottom:8px}input{flex:1;min-width:0;padding:9px 10px;border:1px solid #cfd6df;border-radius:8px;font:inherit}
-button{padding:9px 12px;border:0;border-radius:8px;background:#1D9E75;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button.alt{background:#1E2A38}button.full{width:100%;margin-bottom:8px}
-#route{font-size:15px;margin:4px 0 8px}#status{font-size:12px;color:#5F6B7A;min-height:18px;margin-bottom:8px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
-.card{background:#F5F7FA;border-radius:8px;padding:6px 4px;text-align:center}.card b{display:block;font-size:17px}.card span{font-size:11px;color:#5F6B7A}
-#log{list-style:none;margin:0 0 8px;padding:0;font-size:12px}#log li{background:#FFF4E0;border-left:3px solid #EF9F27;padding:4px 8px;margin-bottom:4px;border-radius:4px}
-.legend{font-size:12px;color:#5F6B7A;margin-top:6px}.legend i{display:inline-block;width:12px;height:4px;margin:0 4px 2px 8px}
-@media(max-width:700px){#panel{top:auto;bottom:0;left:0;right:0;width:100%;max-height:48%;border-radius:14px 14px 0 0}}
+#panel{position:absolute;z-index:1000;top:12px;left:12px;width:350px;max-height:calc(100% - 24px);overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.logo{width:30px;height:30px;border-radius:9px;background:var(--ok);color:#fff;display:grid;place-items:center;font-weight:700}
+.head h1{font-size:16px;margin:0;flex:1}.pill{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--card);color:var(--mut);white-space:nowrap}
+.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:5px}.pill.on i{background:var(--ok)}.pill.off i{background:var(--bad)}
+.ic{border:0;background:var(--card);color:var(--fg);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px}
+.row{display:flex;gap:6px;margin-bottom:8px}input[type=text],input:not([type]){flex:1;min-width:0;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:var(--bg);color:var(--fg)}
+button.b{padding:9px 12px;border:0;border-radius:10px;background:var(--ok);color:#fff;font:inherit;font-weight:600;cursor:pointer}button.b.alt{background:var(--card);color:var(--fg);border:1px solid var(--bd)}button.b:disabled{opacity:.5}
+.grow{flex:1}.chip{background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+#status{font-size:12px;color:var(--mut);min-height:17px;margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.card{background:var(--card);border-radius:10px;padding:7px 4px;text-align:center}.card b{display:block;font-size:17px}.card span{font-size:11px;color:var(--mut)}
+.tl{display:inline-block;padding:1px 9px;border-radius:99px;color:#fff;font-size:14px}
+.layers{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.layers label{font-size:12px;background:var(--card);padding:4px 10px;border-radius:99px;cursor:pointer;display:flex;gap:5px;align-items:center}
+#log{list-style:none;margin:0 0 8px;padding:0;font-size:12px}#log li{background:rgba(239,159,39,.15);border-left:3px solid var(--warn);padding:4px 8px;margin-bottom:4px;border-radius:4px}
+.legend{font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:12px;height:4px;margin:0 4px 2px 8px;border-radius:2px}
+.min #body{display:none}
+@media(max-width:700px){#panel{top:auto;bottom:0;left:0;right:0;width:100%;max-height:50%;border-radius:16px 16px 0 0}}
 </style></head><body>
 <div id="map"></div>
-<div id="panel">
-  <h1>GeoTrust Navigator</h1><div class="sub">Live GPS, corrected and trust-scored by the GeoTrust backend</div>
-  <div class="row"><input id="q" placeholder="Search destination, e.g. Jaipur Junction"><button id="go">Go</button></div>
-  <div id="route"></div>
-  <button id="track" class="full">Start live tracking</button>
-  <div id="status">Allow location access, then start tracking.</div>
-  <div class="cards">
-    <div class="card"><b id="sTrust">-</b><span>Trust</span></div><div class="card"><b id="sPts">0</b><span>Points</span></div>
-    <div class="card"><b id="sFlag">0</b><span>Flagged</span></div><div class="card"><b id="sAcc">-</b><span>GPS m</span></div>
-  </div>
+<div id="panel"><div class="head"><div class="logo">G</div><h1>GeoTrust Navigator</h1><span class="pill" id="pill"><i></i><span id="pt">Waking server</span></span><button class="ic" id="mn" title="Minimise">–</button></div>
+<div id="body">
+  <div class="row"><input id="q" placeholder="Search destination, e.g. Jaipur Junction"><button class="b" id="go">Go</button></div>
+  <div class="chip" id="route" style="display:none"></div>
+  <div class="row"><button class="b grow" id="track">Start live tracking</button><button class="b alt" id="demo" title="Simulated walk with noise and a fake jump">Run demo</button></div>
+  <div id="status">Start tracking, or run the demo to see correction in action.</div>
+  <div class="cards"><div class="card"><b id="sTrust"><span class="tl" style="background:var(--mut)">-</span></b><span>Trust</span></div><div class="card"><b id="sPts">0</b><span>Points</span></div><div class="card"><b id="sFlag">0</b><span>Flagged</span></div><div class="card"><b id="sAcc">-</b><span>GPS m</span></div></div>
+  <div class="layers"><label><input type="checkbox" data-l="raw" checked>Raw</label><label><input type="checkbox" data-l="cor" checked>Corrected</label><label><input type="checkbox" data-l="flag" checked>Flagged</label><label><input type="checkbox" data-l="route" checked>Route</label><button class="ic" id="loc" title="Centre on me" style="width:auto;padding:0 10px">⌖ Me</button></div>
   <ul id="log"></ul>
-  <div class="row"><input id="dev" placeholder="Device ID"><button id="hist" class="alt">Load history</button></div>
-  <div class="legend"><i style="background:#E24B4A"></i>Raw GPS<i style="background:#1D9E75"></i>Corrected<i style="background:#2563EB"></i>Route<i style="background:#EF9F27"></i>Flagged</div>
-</div>
+  <div class="row"><input id="dev" placeholder="Device ID"><button class="b alt" id="hist">Load history</button></div>
+  <div class="legend"><i style="background:var(--bad)"></i>Raw GPS<i style="background:var(--ok)"></i>Corrected<i style="background:var(--blue)"></i>Route<i style="background:var(--warn)"></i>Flagged</div>
+</div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="config.js"></script>
 <script>
-const API = window.API_URL, $ = id => document.getElementById(id);
+const API = window.API_URL, $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+const tf = (u, o = {}, ms = 20000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); };
 let dev; try { dev = localStorage.getItem('gt_dev'); } catch (e) {}
 if (!dev) { dev = 'web-' + Math.random().toString(36).slice(2, 6); try { localStorage.setItem('gt_dev', dev); } catch (e) {} }
 $('dev').value = dev;
 const map = L.map('map', { zoomControl: false }).setView([26.9124, 75.7873], 13);
 L.control.zoom({ position: 'topright' }).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-const rawL = L.polyline([], { color: '#E24B4A', weight: 2, opacity: .7 }).addTo(map);
-const corL = L.polyline([], { color: '#1D9E75', weight: 5 }).addTo(map);
-const me = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563EB', fillOpacity: 1 });
-const accC = L.circle([0, 0], { radius: 0, color: '#2563EB', weight: 1, fillOpacity: .1 });
+const rawL = L.polyline([], { color: '#E24B4A', weight: 2, opacity: .7 }).addTo(map), corL = L.polyline([], { color: '#1D9E75', weight: 5 }).addTo(map);
+const me = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563EB', fillOpacity: 1 }), accC = L.circle([0, 0], { radius: 0, color: '#2563EB', weight: 1, fillOpacity: .1 });
 const flagLayer = L.layerGroup().addTo(map);
-let dest = null, destMk = null, routeL = null, watch = null, last = null, lastSent = 0, arrived = false;
+let dest = null, destMk = null, routeL = null, watch = null, last = null, lastSent = 0, arrived = false, demoRun = false, routeKm = '';
 let n = 0, flagged = 0, sumTrust = 0;
 const status = t => $('status').textContent = t;
 const flagDot = (p, txt) => L.circleMarker(p, { radius: 7, color: '#EF9F27', weight: 3, fillOpacity: 0 }).bindPopup(txt).addTo(flagLayer);
 function dist(a, b) { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
-function stats() { $('sPts').textContent = n; $('sFlag').textContent = flagged; $('sTrust').textContent = n ? Math.round(sumTrust / n) : '-'; }
+const tcol = t => t >= 80 ? 'var(--ok)' : t >= 60 ? 'var(--warn)' : 'var(--bad)';
+function stats() { $('sPts').textContent = n; $('sFlag').textContent = flagged;
+  const t = n ? Math.round(sumTrust / n) : null; $('sTrust').innerHTML = `<span class="tl" style="background:${t === null ? 'var(--mut)' : tcol(t)}">${t === null ? '-' : t}</span>`; }
+function resetView() { rawL.setLatLngs([]); corL.setLatLngs([]); flagLayer.clearLayers(); $('log').innerHTML = ''; n = flagged = sumTrust = 0; stats(); }
 
+// backend status: also wakes the free server on page load
+async function ping() { try { const t = Date.now(); const r = await tf(API + '/health', {}, 60000); if (!r.ok) throw 0;
+  $('pill').className = 'pill on'; $('pt').textContent = 'Online · ' + (Date.now() - t) + ' ms'; } catch (e) { $('pill').className = 'pill off'; $('pt').textContent = 'Offline'; } }
+ping(); setInterval(ping, 30000);
+
+async function post(body) { const r = await tf(API + '/api/v1/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 async function send(pos) {
   if (Date.now() - lastSent < 1000) return; lastSent = Date.now();
   const c = pos.coords, body = { deviceId: dev, lat: c.latitude, lon: c.longitude, accuracy: c.accuracy, timestamp: pos.timestamp };
-  try {
-    const r = await fetch(API + '/api/v1/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    show(body, await r.json());
-  } catch (e) { status('Backend error: ' + e.message + ' (free server may be waking up, retrying)'); }
+  try { show(body, await post(body)); } catch (e) { status('Backend not responding (' + (e.name === 'AbortError' ? 'timeout' : e.message) + '). Wait a few seconds, it retries on the next GPS update.'); }
 }
 function show(raw, d) {
   n++; sumTrust += d.trust; const ll = [d.lat, d.lon]; last = ll;
@@ -70,16 +81,17 @@ function show(raw, d) {
   $('sAcc').textContent = Math.round(raw.accuracy);
   if (d.trust < 60) { flagged++; flagDot([raw.lat, raw.lon], 'trust ' + d.trust + ': ' + d.flags);
     const li = document.createElement('li'); li.textContent = new Date().toLocaleTimeString() + '  trust ' + d.trust + '  ' + d.flags;
-    $('log').prepend(li); while ($('log').children.length > 5) $('log').lastChild.remove(); }
-  stats(); status('Tracking live as ' + dev);
-  if (dest && !arrived && dist(ll, dest) < 30) { arrived = true; status('You have reached your destination'); }
+    $('log').prepend(li); while ($('log').children.length > 4) $('log').lastChild.remove(); }
+  stats(); status('Live as ' + dev);
+  if (dest) { const m = dist(ll, dest); $('route').innerHTML = `${routeKm} · <b>${m > 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m'} left</b>`;
+    if (!arrived && m < 30) { arrived = true; status('You have reached your destination'); } }
 }
-const locate = () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => no(new Error('Please allow location access')), { enableHighAccuracy: true, timeout: 15000 }));
+const locate = () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => no(new Error('Could not get your location. Allow permission and turn on device location')), { enableHighAccuracy: false, timeout: 10000 }));
 
 async function go() {
   const q = $('q').value.trim(); if (!q) return; status('Searching...');
   try {
-    const j = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))).json();
+    const j = await (await tf('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))).json();
     if (!j.length) { status('Place not found, try a more specific name'); return; }
     dest = [+j[0].lat, +j[0].lon]; arrived = false; if (destMk) destMk.remove();
     destMk = L.marker(dest).addTo(map).bindPopup(j[0].display_name.split(',').slice(0, 2).join(',')).openPopup();
@@ -87,14 +99,13 @@ async function go() {
   } catch (e) { status('Failed: ' + e.message); }
 }
 async function route(from) {
-  const u = `https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson`;
-  const j = await (await fetch(u)).json();
+  const j = await (await tf(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${dest[1]},${dest[0]}?overview=full&geometries=geojson`)).json();
   if (!j.routes || !j.routes.length) { status('No route found'); return; }
   const rt = j.routes[0]; if (routeL) routeL.remove();
-  routeL = L.geoJSON(rt.geometry, { style: { color: '#2563EB', weight: 6, opacity: .6 } }).addTo(map);
+  routeL = L.geoJSON(rt.geometry, { style: { color: '#2563EB', weight: 6, opacity: .6 } }); if ($('l_route').checked) routeL.addTo(map);
   map.fitBounds(routeL.getBounds(), { padding: [40, 40] });
-  $('route').innerHTML = `<b>${(rt.distance / 1000).toFixed(1)} km</b> · ${Math.round(rt.duration / 60)} min (driving route)`;
-  status('Route ready. Start live tracking to follow it.');
+  routeKm = `${(rt.distance / 1000).toFixed(1)} km · ${Math.round(rt.duration / 60)} min (driving)`;
+  $('route').style.display = 'block'; $('route').innerHTML = routeKm; status('Route ready. Start live tracking to follow it.');
 }
 $('go').onclick = go; $('q').onkeydown = e => { if (e.key === 'Enter') go(); };
 $('track').onclick = () => {
@@ -104,10 +115,25 @@ $('track').onclick = () => {
   watch = navigator.geolocation.watchPosition(send, e => status('Location error: ' + e.message), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   $('track').textContent = 'Stop tracking'; status('Waiting for GPS fix...');
 };
+// demo: noisy walk in a circle with one fake 3 km jump, sent through the real backend
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+$('demo').onclick = async () => {
+  if (demoRun) return; demoRun = true; $('demo').disabled = true;
+  dev = 'demo-' + Math.random().toString(36).slice(2, 5); $('dev').value = dev; resetView(); status('Running demo...');
+  const c = map.getCenter(), lat0 = c.lat, lon0 = c.lng, mLon = 111320 * Math.cos(lat0 * Math.PI / 180), t0 = Date.now();
+  map.setView([lat0, lon0], 17);
+  for (let i = 0; i < 60; i++) {
+    let x = 150 * Math.cos(i * 0.1) + gauss() * 8, y = 150 * Math.sin(i * 0.1) + gauss() * 8; if (i === 30) x += 3000;
+    const body = { deviceId: dev, lat: lat0 + y / 110540, lon: lon0 + x / mLon, accuracy: 8, timestamp: t0 + i * 1000 };
+    try { show(body, await post(body)); } catch (e) { status('Demo stopped: backend ' + e.message); break; }
+    await sleep(250);
+  }
+  demoRun = false; $('demo').disabled = false; status('Demo done: green = corrected, red = raw, orange = fake jump caught');
+};
 $('hist').onclick = async () => {
   const id = $('dev').value.trim(); status('Loading history...');
   try {
-    const d = await (await fetch(`${API}/api/v1/devices/${encodeURIComponent(id)}/points?limit=500`)).json();
+    const d = await (await tf(`${API}/api/v1/devices/${encodeURIComponent(id)}/points?limit=500`)).json();
     if (!d.length) { status('No data for ' + id); return; }
     rawL.setLatLngs(d.map(p => [p.raw_lat, p.raw_lon])); corL.setLatLngs(d.map(p => [p.lat, p.lon]));
     flagLayer.clearLayers(); d.filter(p => p.trust < 60).forEach(p => flagDot([p.raw_lat, p.raw_lon], 'trust ' + p.trust + ': ' + p.flags));
@@ -115,4 +141,9 @@ $('hist').onclick = async () => {
     map.fitBounds(corL.getBounds()); status('Showing history of ' + id);
   } catch (e) { status('Failed: ' + e.message); }
 };
+// layer toggles, centre-on-me, minimise
+document.querySelectorAll('[data-l]').forEach(cb => { cb.id = 'l_' + cb.dataset.l; cb.onchange = () => {
+  const m = { raw: rawL, cor: corL, flag: flagLayer, route: routeL }[cb.dataset.l]; if (!m) return; cb.checked ? m.addTo(map) : m.remove(); }; });
+$('loc').onclick = async () => { try { map.setView(last || await locate(), 16); } catch (e) { status(e.message); } };
+$('mn').onclick = () => { $('panel').classList.toggle('min'); $('mn').textContent = $('panel').classList.contains('min') ? '+' : '–'; };
 </script></body></html>
